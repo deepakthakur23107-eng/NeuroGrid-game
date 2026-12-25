@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroGrid</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: #0b1220;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .app {
+      width: 100%;
+      max-width: 400px;
+      background: #111827;
+      border: 1px solid #263248;
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .title { font-size: 20px; font-weight: 800; color: #38bdf8; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .pill {
+      background: #1f2937;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 99px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hearts { font-size: 15px; }
+    .modes { display: flex; gap: 8px; margin-bottom: 10px; }
+    .modes button {
+      flex: 1; padding: 8px; border: none; border-radius: 10px;
+      background: #1f2937; color: #cbd5e1; font-weight: 700; cursor: pointer;
+    }
+    .modes button.active { background: #2563eb; color: #fff; }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-bottom: 8px; text-align: center;
+    }
+    .box { background: #0b1220; padding: 7px 4px; border-radius: 10px; }
+    .box small { display: block; font-size: 10px; color: #94a3b8; }
+    .box b { font-size: 15px; }
+    .info {
+      display: flex; justify-content: space-between; font-size: 12px;
+      color: #fbbf24; background: #271f0b; padding: 6px 10px;
+      border-radius: 8px; margin-bottom: 8px;
+    }
+    .bar-bg {
+      width: 100%; height: 8px; background: #0b1220; border-radius: 99px;
+      overflow: hidden; margin-bottom: 8px;
+    }
+    .bar { height: 100%; width: 100%; background: #22c55e; }
+    .status {
+      text-align: center; font-size: 14px; font-weight: 600;
+      min-height: 22px; margin-bottom: 8px;
+    }
+    .board {
+      width: 100%; aspect-ratio: 1 / 1; background: #0b1220; padding: 10px;
+      border-radius: 14px; display: grid; gap: 8px;
+    }
+    .tile {
+      background: #273549; border: none; border-radius: 10px; color: #fff;
+      font-size: 18px; font-weight: 800; cursor: pointer;
+    }
+    .tile.flash { background: #38bdf8; color: #0b1220; }
+    .tile.ok { background: #22c55e; color: #0b1220; }
+    .tile.bad { background: #ef4444; color: #fff; }
+    .btns { display: flex; gap: 8px; margin-top: 12px; }
+    .btn { flex: 1; padding: 11px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .start { background: #38bdf8; color: #0b1220; }
+    .peek { background: #f59e0b; color: #0b1220; }
+    .restart { background: #334155; color: #fff; }
+    .footer-links {
+      display: flex; justify-content: space-between; margin-top: 10px;
+      font-size: 12px; color: #94a3b8;
+    }
+    .footer-links button {
+      background: none; border: none; color: #93c5fd;
+      text-decoration: underline; cursor: pointer; font-size: 12px;
+    }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 330px; background: #1e293b; padding: 20px;
+      border-radius: 16px; text-align: center;
+    }
+    .modal-card h3 { margin-bottom: 8px; font-size: 19px; }
+    .modal-card p { margin-bottom: 12px; color: #cbd5e1; font-size: 13px; line-height: 1.5; text-align: left; }
+    .modal-card input {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #475569;
+      background: #0b1220; color: #fff; margin-bottom: 10px; font-size: 14px;
+    }
+    .modal-card .btn { width: 100%; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="title">NeuroGrid</div>
+      <div class="top-actions">
+        <button class="pill" id="profileBtn" type="button">👤 Guest</button>
+        <div class="hearts" id="hearts">❤️❤️❤️</div>
+      </div>
+    </div>
+
+    <div class="modes">
+      <button id="mClassic" class="active" type="button">Classic</button>
+      <button id="mSeq" type="button">Sequence</button>
+    </div>
+
+    <div class="stats">
+      <div class="box"><small>LEVEL</small><b id="lvl">1</b></div>
+      <div class="box"><small>SCORE</small><b id="score">0</b></div>
+      <div class="box"><small>COMBO</small><b id="combo">x1</b></div>
+      <div class="box"><small>BEST</small><b id="best">0</b></div>
+    </div>
+
+    <div class="info">
+      <span id="nextReward">Reward: Level 10</span>
+      <span id="peekInfo">Peek: 1</span>
+    </div>
+
+    <div class="bar-bg"><div class="bar" id="bar"></div></div>
+    <div class="status" id="status">Start दबाएं</div>
+    <div class="board" id="board"></div>
+
+    <div class="btns">
+      <button class="btn start" id="startBtn" type="button">Start</button>
+      <button class="btn peek" id="peekBtn" type="button" style="display:none;">Peek</button>
+      <button class="btn restart" id="restartBtn" type="button" style="display:none;">Restart</button>
+    </div>
+
+    <div class="footer-links">
+      <span id="rewardSummary">x10 Rewards: 0</span>
+      <button id="privacyBtn" type="button">प्राइवेसी पॉलिसी</button>
+    </div>
+  </div>
+
+  <!-- Guest Profile Modal -->
+  <div class="modal" id="profileModal">
+    <div class="modal-card">
+      <h3>गेस्ट प्रोफ़ाइल</h3>
+      <p>यह जानकारी केवल आपके ब्राउज़र में सेव रहती है। कोई लॉगिन या सर्वर नहीं है।</p>
+      <input id="nickInput" type="text" maxlength="16" placeholder="अपना नाम लिखें (जैसे: Aman)" />
+      <p id="profileStats"></p>
+      <button class="btn start" id="saveProfileBtn" type="button">सेव करें</button>
+      <button class="btn restart" id="closeProfileBtn" type="button">बंद करें</button>
+    </div>
+  </div>
+
+  <!-- Privacy Modal -->
+  <div class="modal" id="privacyModal">
+    <div class="modal-card">
+      <h3>प्राइवेसी पॉलिसी</h3>
+      <p>
+        • यह गेम आपका नाम, फ़ोन, ईमेल या लोकेशन इकट्ठा नहीं करता।<br />
+        • बेस्ट स्कोर, निकनेम और रिवॉर्ड गिनती केवल आपके डिवाइस के लोकल स्टोरेज में रहती है।<br />
+        • विज्ञापन (Ads) या गेम पोर्टल SDK जोड़ने पर उनके नियम के अनुसार तकनीकी डेटा लागू हो सकता है।
+      </p>
+      <button class="btn start" id="closePrivacyBtn" type="button">ठीक है</button>
+    </div>
+  </div>
+
+  <!-- Reward Modal -->
+  <div class="modal" id="rewardModal">
+    <div class="modal-card">
+      <h3 id="rewardTitle">Milestone!</h3>
+      <p id="rewardText" style="text-align:center;"></p>
+      <button class="btn start" id="claimBtn" type="button">Claim & Next</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal" id="overModal">
+    <div class="modal-card">
+      <h3>Game Over</h3>
+      <p id="overText" style="text-align:center;"></p>
+      <button class="btn peek" id="reviveBtn" type="button">Ad Revive (+1 Heart)</button>
+      <button class="btn start" id="againBtn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "neurogrid_profile_v1";
+    const board = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const heartsEl = document.getElementById("hearts");
+    const lvlEl = document.getElementById("lvl");
+    const scoreEl = document.getElementById("score");
+    const comboEl = document.getElementById("combo");
+    const bestEl = document.getElementById("best");
+    const nextRewardEl = document.getElementById("nextReward");
+    const peekInfoEl = document.getElementById("peekInfo");
+    const rewardSummaryEl = document.getElementById("rewardSummary");
+    const barEl = document.getElementById("bar");
+    const startBtn = document.getElementById("startBtn");
+    const peekBtn = document.getElementById("peekBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const mClassic = document.getElementById("mClassic");
+    const mSeq = document.getElementById("mSeq");
+    const profileBtn = document.getElementById("profileBtn");
+    const profileModal = document.getElementById("profileModal");
+    const nickInput = document.getElementById("nickInput");
+    const profileStats = document.getElementById("profileStats");
+    const saveProfileBtn = document.getElementById("saveProfileBtn");
+    const closeProfileBtn = document.getElementById("closeProfileBtn");
+    const privacyBtn = document.getElementById("privacyBtn");
+    const privacyModal = document.getElementById("privacyModal");
+    const closePrivacyBtn = document.getElementById("closePrivacyBtn");
+    const rewardModal = document.getElementById("rewardModal");
+    const rewardTitle = document.getElementById("rewardTitle");
+    const rewardText = document.getElementById("rewardText");
+    const claimBtn = document.getElementById("claimBtn");
+    const overModal = document.getElementById("overModal");
+    const overText = document.getElementById("overText");
+    const reviveBtn = document.getElementById("reviveBtn");
+    const againBtn = document.getElementById("againBtn");
+
+    function loadProfile() {
+      const fallback = { name: "Guest", bestClassic: 0, bestSequence: 0, rewardsClaimed: 0 };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveProfile() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (_) {}
+    }
+
+    let profile = loadProfile();
+    let mode = "classic";
+    let level = 1, score = 0, combo = 1, hearts = 3, peeks = 1;
+    let size = 3, pattern = [], picks = [];
+    let canTap = false, busy = false, reviveUsed = false;
+    let timers = [], timerInt = null;
+
+    function currentBest() {
+      return mode === "classic" ? profile.bestClassic : profile.bestSequence;
+    }
+
+    function setCurrentBest(val) {
+      if (mode === "classic") profile.bestClassic = val;
+      else profile.bestSequence = val;
+      saveProfile();
+    }
+
+    function clearAll() {
+      clearInterval(timerInt);
+      timerInt = null;
+      while (timers.length) clearTimeout(timers.pop());
+    }
+
+    function updateUI() {
+      profileBtn.textContent = "👤 " + (profile.name || "Guest");
+      lvlEl.textContent = level;
+      scoreEl.textContent = score;
+      comboEl.textContent = "x" + combo;
+      bestEl.textContent = currentBest();
+      heartsEl.textContent = "❤️".repeat(hearts) + "🖤".repeat(Math.max(0, 3 - hearts));
+      const next = Math.ceil(level / 10) * 10;
+      nextRewardEl.textContent = "Reward: Level " + next;
+      peekInfoEl.textContent = "Peek: " + peeks;
+      rewardSummaryEl.textContent = "x10 Rewards: " + profile.rewardsClaimed;
+      peekBtn.textContent = "Peek (" + peeks + ")";
+      peekBtn.disabled = !canTap || peeks <= 0 || busy;
+    }
+
+    function getSize(lvl) {
+      if (lvl >= 12) return 6;
+      if (lvl >= 8) return 5;
+      if (lvl >= 4) return 4;
+      return 3;
+    }
+
+    function buildBoard(n) {
+      board.innerHTML = "";
+      board.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+      board.style.gridTemplateRows = "repeat(" + n + ", 1fr)";
+      for (let i = 0; i < n * n; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tile";
+        b.onclick = () => tapTile(i, b);
+        board.appendChild(b);
+      }
+    }
+
+    function startRound() {
+      clearAll();
+      canTap = false;
+      busy = true;
+      picks = [];
+      barEl.style.width = "100%";
+      barEl.style.background = "#22c55e";
+
+      size = getSize(level);
+      buildBoard(size);
+      updateUI();
+
+      const total = size * size;
+      const count = Math.min(total - 2, Math.max(3, 2 + level));
+      const set = new Set();
+      while (set.size < count) set.add(Math.floor(Math.random() * total));
+      pattern = Array.from(set);
+
+      statusEl.textContent = mode === "sequence"
+        ? "Level " + level + ": Order dekho"
+        : "Level " + level + ": Pattern dekho";
+
+      const tiles = board.children;
+      let delay = 400;
+      const flashMs = Math.max(260, 460 - level * 12);
+
+      pattern.forEach((idx, i) => {
+        timers.push(setTimeout(() => {
+          if (!tiles[idx]) return;
+          tiles[idx].classList.add("flash");
+          if (mode === "sequence") tiles[idx].textContent = String(i + 1);
+        }, delay));
+
+        delay += flashMs;
+        timers.push(setTimeout(() => {
+          if (!tiles[idx]) return;
+          tiles[idx].classList.remove("flash");
+          tiles[idx].textContent = "";
+        }, delay));
+        delay += 140;
+      });
+
+      timers.push(setTimeout(() => {
+        busy = false;
+        canTap = true;
+        updateUI();
+        statusEl.textContent = mode === "sequence"
+          ? "1 से " + pattern.length + " तक क्रम में टैप करें"
+          : pattern.length + " tiles टैप करें";
+        runTimer(Math.max(7, 5 + pattern.length * 1.8));
+      }, delay + 100));
+    }
+
+    function runTimer(sec) {
+      clearInterval(timerInt);
+      let left = sec;
+      timerInt = setInterval(() => {
+        left -= 0.1;
+        const pct = Math.max(0, (left / sec) * 100);
+        barEl.style.width = pct + "%";
+        barEl.style.background = pct < 28 ? "#ef4444" : pct < 55 ? "#f59e0b" : "#22c55e";
+        if (left <= 0) {
+          clearInterval(timerInt);
+          mistake("Time khatam!");
+        }
+      }, 100);
+    }
+
+    function tapTile(idx, btn) {
+      if (!canTap || busy || picks.includes(idx)) return;
+      const ok = mode === "sequence" ? pattern[picks.length] === idx : pattern.includes(idx);
+
+      if (ok) {
+        picks.push(idx);
+        btn.classList.add("ok");
+        btn.textContent = mode === "sequence" ? String(picks.length) : "✓";
+        score += 10 * combo;
+        if (score > currentBest()) setCurrentBest(score);
+        updateUI();
+
+        if (picks.length === pattern.length) {
+          clearInterval(timerInt);
+          canTap = false;
+          const done = level;
+          combo = Math.min(8, combo + 1);
+          level += 1;
+          updateUI();
+
+          if (done % 10 === 0) {
+            const bonus = 250 * (done / 10);
+            score += bonus;
+            if (score > currentBest()) setCurrentBest(score);
+            profile.rewardsClaimed += 1;
+            const healed = hearts < 3;
+            if (healed) hearts += 1;
+            peeks += 1;
+            saveProfile();
+            updateUI();
+            rewardTitle.textContent = "Level " + done + " Reward!";
+            rewardText.textContent = "+" + bonus + " Score, +1 Peek" + (healed ? ", +1 Heart" : "");
+            rewardModal.classList.add("show");
+          } else {
+            statusEl.textContent = "बढ़िया! अगला लेवल...";
+            timers.push(setTimeout(startRound, 700));
+          }
+        }
+      } else {
+        btn.classList.add("bad");
+        btn.textContent = "✕";
+        mistake("Galat tile!");
+      }
+    }
+
+    function mistake(msg) {
+      clearInterval(timerInt);
+      canTap = false;
+      busy = true;
+      combo = 1;
+      hearts -= 1;
+      updateUI();
+
+      const tiles = board.children;
+      pattern.forEach((idx, i) => {
+        if (!picks.includes(idx) && tiles[idx]) {
+          tiles[idx].classList.add("flash");
+          if (mode === "sequence") tiles[idx].textContent = String(i + 1);
+        }
+      });
+
+      if (hearts > 0) {
+        statusEl.textContent = msg + " " + hearts + " heart बचा";
+        timers.push(setTimeout(startRound, 1000));
+      } else {
+        timers.push(setTimeout(() => {
+          overText.textContent = "Level " + level + " • Score " + score + " • Best " + currentBest();
+          reviveBtn.style.display = reviveUsed ? "none" : "block";
+          overModal.classList.add("show");
+        }, 600));
+      }
+    }
+
+    function resetGame() {
+      clearAll();
+      rewardModal.classList.remove("show");
+      overModal.classList.remove("show");
+      level = 1; score = 0; combo = 1; hearts = 3; peeks = 1; reviveUsed = false;
+      startBtn.style.display = "none";
+      peekBtn.style.display = "block";
+      restartBtn.style.display = "block";
+      updateUI();
+      startRound();
+    }
+
+    profileBtn.onclick = () => {
+      nickInput.value = profile.name;
+      profileStats.innerHTML =
+        "Best Classic: <b>" + profile.bestClassic + "</b><br>" +
+        "Best Sequence: <b>" + profile.bestSequence + "</b><br>" +
+        "Total x10 Rewards: <b>" + profile.rewardsClaimed + "</b>";
+      profileModal.classList.add("show");
+    };
+
+    saveProfileBtn.onclick = () => {
+      profile.name = (nickInput.value || "Guest").trim().slice(0, 16) || "Guest";
+      saveProfile();
+      updateUI();
+      profileModal.classList.remove("show");
+    };
+
+    closeProfileBtn.onclick = () => profileModal.classList.remove("show");
+    privacyBtn.onclick = () => privacyModal.classList.add("show");
+    closePrivacyBtn.onclick = () => privacyModal.classList.remove("show");
+
+    peekBtn.onclick = () => {
+      if (!canTap || peeks <= 0 || busy) return;
+      peeks -= 1;
+      busy = true;
+      updateUI();
+      const tiles = board.children;
+      pattern.forEach((idx, i) => {
+        if (!picks.includes(idx) && tiles[idx]) {
+          tiles[idx].classList.add("flash");
+          if (mode === "sequence") tiles[idx].textContent = String(i + 1);
+        }
+      });
+      timers.push(setTimeout(() => {
+        pattern.forEach((idx) => {
+          if (!picks.includes(idx) && tiles[idx]) {
+            tiles[idx].classList.remove("flash");
+            tiles[idx].textContent = "";
+          }
+        });
+        busy = false;
+        updateUI();
+      }, 900));
+    };
+
+    claimBtn.onclick = () => { rewardModal.classList.remove("show"); startRound(); };
+    reviveBtn.onclick = () => {
+      reviveUsed = true; hearts = 1; overModal.classList.remove("show"); updateUI(); startRound();
+    };
+
+    mClassic.onclick = () => {
+      mode = "classic"; mClassic.classList.add("active"); mSeq.classList.remove("active");
+      updateUI(); if (restartBtn.style.display !== "none") resetGame();
+    };
+    mSeq.onclick = () => {
+      mode = "sequence"; mSeq.classList.add("active"); mClassic.classList.remove("active");
+      updateUI(); if (restartBtn.style.display !== "none") resetGame();
+    };
+
+    startBtn.onclick = resetGame;
+    restartBtn.onclick = resetGame;
+    againBtn.onclick = resetGame;
+
+    updateUI();
+    buildBoard(3);
+  </script>
+</body>
+</html>
